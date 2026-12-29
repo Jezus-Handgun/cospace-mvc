@@ -1,0 +1,93 @@
+@model AvailabilityListViewModel
+@{
+    ViewData["Title"] = "Terminy dostępności";
+    var prev = Model.WeekStart.AddDays(-7).ToString("yyyy-MM-dd");
+    var next = Model.WeekStart.AddDays(7).ToString("yyyy-MM-dd");
+    var days = Enumerable.Range(0, 7).Select(i => Model.WeekStart.AddDays(i)).ToList();
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+}
+<div class="section-title">
+    <div>
+        <div class="eyebrow">Oferta</div>
+        <h1 class="h2">Terminy dostępności</h1>
+        <div class="text-muted">Okna czasowe, w których sale przyjmują rezerwacje.</div>
+    </div>
+    <div class="d-flex gap-2">
+        <a class="btn btn-soft" asp-action="Create" asp-route-roomId="@Model.RoomId"><i class="bi bi-plus-lg me-1"></i>Dodaj termin</a>
+        <a class="btn btn-primary" asp-action="Generate" asp-route-roomId="@Model.RoomId"><i class="bi bi-magic me-1"></i>Generuj terminy</a>
+    </div>
+</div>
+
+<form method="get" class="card mb-4" data-autosubmit>
+    <div class="card-body d-flex flex-wrap gap-3 align-items-end">
+        <div style="min-width:240px">
+            <label class="form-label" for="roomId">Sala</label>
+            <select class="form-select" name="roomId" id="roomId">
+                <option value="">Wszystkie sale</option>
+                @foreach (var r in Model.Rooms)
+                {
+                    <option value="@r.Id" selected="@(Model.RoomId == r.Id)">@r.Name@(r.IsActive ? "" : " (nieaktywna)")</option>
+                }
+            </select>
+        </div>
+        <div>
+            <label class="form-label" for="week">Tydzień od</label>
+            <input type="date" class="form-control" name="week" id="week" value="@Model.WeekStart.ToString("yyyy-MM-dd")" />
+        </div>
+        <div class="btn-group">
+            <a class="btn btn-light" asp-action="Index" asp-route-roomId="@Model.RoomId" asp-route-week="@prev"><i class="bi bi-chevron-left"></i></a>
+            <a class="btn btn-light" asp-action="Index" asp-route-roomId="@Model.RoomId">Bieżący tydzień</a>
+            <a class="btn btn-light" asp-action="Index" asp-route-roomId="@Model.RoomId" asp-route-week="@next"><i class="bi bi-chevron-right"></i></a>
+        </div>
+        <div class="ms-auto text-muted small">@Model.WeekStart.ToString("dd.MM") – @Model.WeekStart.AddDays(6).ToString("dd.MM.yyyy") · @Model.Rows.Count okien</div>
+    </div>
+</form>
+
+@foreach (var d in days)
+{
+    var rows = Model.Rows.Where(r => r.Window.Start.Date == d).ToList();
+    <div class="card mb-3">
+        <div class="card-header d-flex justify-content-between">
+            <span>@d.Day()</span>
+            <span class="d-flex gap-2 align-items-center">
+                @if (d < DateTime.Today) { <span class="badge text-bg-light">przeszłość</span> }
+                <a class="small" asp-action="Create" asp-route-roomId="@Model.RoomId" asp-route-date="@d.ToString("yyyy-MM-dd")"><i class="bi bi-plus"></i>dodaj</a>
+            </span>
+        </div>
+        @if (rows.Count == 0)
+        {
+            <div class="card-body py-2 text-muted small">Brak terminów – sale zamknięte.</div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <tbody>
+                        @foreach (var row in rows)
+                        {
+                            var pct = row.Window.Hours > 0 ? Math.Min(100, row.ReservedHours / row.Window.Hours * 100) : 0;
+                            <tr>
+                                <td style="width:30%"><span class="color-dot me-2" style="background:@row.Window.Room!.Color"></span><span class="fw-semibold text-dark">@row.Window.Room.Name</span></td>
+                                <td style="width:15%" class="fw-semibold">@row.Window.Start.Time()–@row.Window.End.Time()</td>
+                                <td>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <div class="progress flex-grow-1"><div class="progress-bar" style="width:@pct.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)%;background:@row.Window.Room.Color"></div></div>
+                                        <span class="small text-muted text-nowrap">@row.ActiveReservations rez. · @pct.ToString("0")%</span>
+                                    </div>
+                                </td>
+                                <td class="text-end" style="width:4rem">
+                                    <button class="btn btn-outline-danger btn-icon btn-sm" title="Usuń termin"
+                                            data-confirm-action="@Url.Action("Delete", new { id = row.Window.Id })"
+                                            data-confirm-return="@returnUrl"
+                                            data-confirm-title="Usunąć termin?"
+                                            data-confirm="@row.Window.Room.Name, @Format.Range(row.Window.Start, row.Window.End). Termin z aktywnymi rezerwacjami nie zostanie usunięty."
+                                            data-confirm-button="Usuń"><i class="bi bi-trash"></i></button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+}

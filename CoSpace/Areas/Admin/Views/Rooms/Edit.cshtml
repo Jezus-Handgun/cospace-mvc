@@ -1,0 +1,13 @@
+@model RoomFormViewModel
+@{
+    ViewData["Title"] = "Edycja sali";
+}
+<div class="section-title">
+    <div><div class="eyebrow">Sale</div><h1 class="h2">Edycja: @Model.Name</h1></div>
+    <a class="btn btn-soft" asp-controller="Availability" asp-action="Index" asp-route-roomId="@Model.Id"><i class="bi bi-clock-history me-1"></i>Terminy tej sali</a>
+</div>
+<partial name="_RoomForm" model="Model" />
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/admin-room-form.js" asp-append-version="true"></script>
+}

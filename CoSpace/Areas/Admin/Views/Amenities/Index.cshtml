@@ -1,0 +1,75 @@
+@model Amenity
+@{
+    ViewData["Title"] = "Udogodnienia";
+    var items = ViewBag.Items as List<Amenity> ?? new();
+}
+<div class="section-title">
+    <div><div class="eyebrow">Oferta</div><h1 class="h2">Udogodnienia</h1><div class="text-muted">Słownik wyposażenia przypisywanego do sal (relacja wiele-do-wielu).</div></div>
+</div>
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead><tr><th style="width:3rem"></th><th>Nazwa</th><th>Ikona</th><th>Sale</th><th class="text-end">Akcje</th></tr></thead>
+                    <tbody>
+                        @foreach (var a in items)
+                        {
+                            <tr>
+                                <td><span class="amenity-icons"><span><i class="bi @a.Icon"></i></span></span></td>
+                                <td class="fw-semibold text-dark">@a.Name</td>
+                                <td><code>@a.Icon</code></td>
+                                <td class="small text-muted">@(a.Rooms.Count == 0 ? "—" : string.Join(", ", a.Rooms.Select(r => r.Name)))</td>
+                                <td class="text-end text-nowrap">
+                                    <a class="btn btn-soft btn-icon" asp-action="Edit" asp-route-id="@a.Id" title="Edytuj"><i class="bi bi-pencil"></i></a>
+                                    <button class="btn btn-outline-danger btn-icon" title="Usuń"
+                                            data-confirm-action="@Url.Action("Delete", new { id = a.Id })"
+                                            data-confirm-title="Usunąć udogodnienie?"
+                                            data-confirm="„@a.Name” zostanie usunięte i odłączone od @a.Rooms.Count sal."
+                                            data-confirm-button="Usuń"><i class="bi bi-trash"></i></button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <form asp-action="Create" method="post" class="card" novalidate>
+            <div class="card-header">Nowe udogodnienie</div>
+            <div class="card-body">
+                <div asp-validation-summary="ModelOnly" class="text-danger small"></div>
+                <div class="mb-3">
+                    <label asp-for="Name" class="form-label"></label>
+                    <input asp-for="Name" class="form-control" placeholder="np. Flipchart" />
+                    <span asp-validation-for="Name"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Icon" class="form-label"></label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi @Model.Icon" id="iconPreview"></i></span>
+                        <input asp-for="Icon" class="form-control" placeholder="bi-easel" list="iconList" />
+                    </div>
+                    <datalist id="iconList">
+                        @foreach (var i in new[] { "bi-easel", "bi-easel2", "bi-projector", "bi-tv", "bi-mic", "bi-speaker", "bi-camera-video", "bi-wifi", "bi-cup-hot", "bi-snow", "bi-printer", "bi-p-square", "bi-safe", "bi-universal-access", "bi-plug", "bi-lightbulb" })
+                        {
+                            <option value="@i"></option>
+                        }
+                    </datalist>
+                    <div class="form-text">Nazwa ikony z <a href="https://icons.getbootstrap.com/" target="_blank" rel="noopener">Bootstrap Icons</a>.</div>
+                    <span asp-validation-for="Icon"></span>
+                </div>
+                <button class="btn btn-primary w-100" type="submit"><i class="bi bi-plus-lg me-1"></i>Dodaj</button>
+            </div>
+        </form>
+    </div>
+</div>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        document.getElementById('Icon')?.addEventListener('input', e => {
+            document.getElementById('iconPreview').className = 'bi ' + e.target.value;
+        });
+    </script>
+}

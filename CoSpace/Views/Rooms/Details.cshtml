@@ -1,0 +1,107 @@
+@model RoomDetailsViewModel
+@{
+    var room = Model.Room;
+    ViewData["Title"] = room.Name;
+    var signedIn = User.Identity?.IsAuthenticated == true;
+}
+<nav aria-label="breadcrumb" class="pt-4">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Start</a></li>
+        <li class="breadcrumb-item"><a asp-action="Index">Sale</a></li>
+        <li class="breadcrumb-item active" aria-current="page">@room.Name</li>
+    </ol>
+</nav>
+
+<div class="room-hero mb-4" style="--room-color:@room.Color">
+    <i class="bi @room.Type.Icon() room-type-icon"></i>
+    <span class="badge rounded-pill bg-light text-dark mb-2"><i class="bi @room.Type.Icon() me-1"></i>@room.Type.DisplayName()</span>
+    @if (!room.IsActive)
+    {
+        <span class="badge rounded-pill bg-danger mb-2">Nieaktywna</span>
+    }
+    <h1 class="display-6 fw-bold">@room.Name</h1>
+    <p class="mb-4 opacity-75"><i class="bi bi-geo-alt me-1"></i>@room.Location</p>
+    <div class="d-flex gap-3 flex-wrap">
+        <div class="stat-pill"><strong>@room.PricePerHour.Money()</strong><span>za godzinę</span></div>
+        <div class="stat-pill"><strong>@room.Capacity</strong><span>max. liczba osób</span></div>
+        <div class="stat-pill"><strong>@room.Amenities.Count</strong><span>udogodnień</span></div>
+        <div class="stat-pill"><strong>@Model.UpcomingReservations</strong><span>nadchodzących rezerwacji</span></div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card mb-4">
+            <div class="card-header">O sali</div>
+            <div class="card-body">
+                <p class="mb-4">@room.Description</p>
+                <h3 class="h6 text-uppercase text-muted mb-3">Udogodnienia</h3>
+                @if (room.Amenities.Count == 0)
+                {
+                    <p class="text-muted mb-0">Brak dodatkowych udogodnień.</p>
+                }
+                @foreach (var a in room.Amenities.OrderBy(a => a.Name))
+                {
+                    <span class="amenity-chip"><i class="bi @a.Icon"></i>@a.Name</span>
+                }
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <span><i class="bi bi-calendar3 me-2"></i>Dostępność</span>
+                <div class="legend">
+                    <span><i class="l-free"></i>godziny otwarcia</span>
+                    <span><i class="l-busy"></i>zajęte</span>
+                    <span><i class="l-pending"></i>wstępnie zajęte</span>
+                </div>
+            </div>
+            <div class="card-body">
+                @if (signedIn)
+                {
+                    <p class="small text-muted"><i class="bi bi-hand-index me-1"></i>Zaznacz myszką wolny przedział w kalendarzu, aby od razu przejść do rezerwacji.</p>
+                }
+                <div id="roomCalendar"
+                     data-events="@Url.Action("GetCalendar", "RoomsApi", new { id = room.Id })"
+                     data-create="@Url.Action("Create", "Reservations", new { roomId = room.Id })"
+                     data-selectable="@(signedIn ? "true" : "false")"
+                     data-initial="@(Model.NextFreeDay?.ToString("yyyy-MM-dd") ?? DateTime.Today.ToString("yyyy-MM-dd"))"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card sticky-panel">
+            <div class="card-body">
+                <div class="price fs-3">@room.PricePerHour.Money() <small>/ godz.</small></div>
+                <p class="text-muted small mb-3">Rezerwacje co 30 minut, od 30 min do 12 godz.</p>
+                <ul class="list-unstyled small mb-4">
+                    <li class="mb-2"><i class="bi bi-people text-primary me-2"></i>do @room.Capacity osób</li>
+                    <li class="mb-2"><i class="bi bi-geo-alt text-primary me-2"></i>@room.Location</li>
+                    <li class="mb-2"><i class="bi bi-hourglass-split text-primary me-2"></i>Rezerwacja wymaga zatwierdzenia</li>
+                    <li><i class="bi bi-x-circle text-primary me-2"></i>Bezpłatne anulowanie przed rozpoczęciem</li>
+                </ul>
+                @if (room.IsActive)
+                {
+                    <a class="btn btn-primary w-100 py-2" asp-controller="Reservations" asp-action="Create" asp-route-roomId="@room.Id">
+                        <i class="bi bi-calendar-plus me-2"></i>Zarezerwuj termin
+                    </a>
+                    @if (!signedIn)
+                    {
+                        <p class="small text-muted text-center mt-2 mb-0">Do rezerwacji potrzebne jest konto – zalogujesz się w następnym kroku.</p>
+                    }
+                }
+                else
+                {
+                    <div class="alert alert-warning mb-0">Sala jest obecnie niedostępna do rezerwacji.</div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/lib/fullcalendar/fullcalendar.min.js"></script>
+    <script src="~/lib/fullcalendar/pl.global.min.js"></script>
+    <script src="~/js/room-calendar.js" asp-append-version="true"></script>
+}

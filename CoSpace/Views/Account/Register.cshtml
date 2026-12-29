@@ -1,0 +1,89 @@
+@model RegisterViewModel
+@{
+    ViewData["Title"] = "Rejestracja";
+}
+<div class="auth-wrap">
+    <div class="card auth-card w-100 mx-auto" style="max-width: 1000px">
+        <div class="row g-0">
+            <div class="col-md-4 auth-side d-none d-md-flex">
+                <div>
+                    <span class="cs-logo mb-4"><i class="bi bi-buildings"></i></span>
+                    <h2 class="h3">Dołącz do CoSpace</h2>
+                    <p>Konto jest bezpłatne. Płacisz tylko za zarezerwowane godziny.</p>
+                </div>
+                <div class="small">Masz już konto?<br /><a class="text-white fw-bold" asp-action="Login">Zaloguj się →</a></div>
+            </div>
+            <div class="col-md-8 p-4 p-lg-5 bg-white">
+                <h1 class="h3 mb-1">Załóż konto</h1>
+                <p class="text-muted mb-4">Pola oznaczone gwiazdką są wymagane.</p>
+
+                <form asp-action="Register" method="post" novalidate id="registerForm">
+                    <input type="hidden" asp-for="ReturnUrl" />
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+
+                    <div class="row g-3">
+                        <div class="col-sm-6">
+                            <label asp-for="FirstName" class="form-label"></label> *
+                            <input asp-for="FirstName" class="form-control" autocomplete="given-name" />
+                            <span asp-validation-for="FirstName"></span>
+                        </div>
+                        <div class="col-sm-6">
+                            <label asp-for="LastName" class="form-label"></label> *
+                            <input asp-for="LastName" class="form-control" autocomplete="family-name" />
+                            <span asp-validation-for="LastName"></span>
+                        </div>
+                        <div class="col-sm-6">
+                            <label asp-for="Email" class="form-label"></label> *
+                            <input asp-for="Email" class="form-control" autocomplete="email" />
+                            <span asp-validation-for="Email"></span>
+                        </div>
+                        <div class="col-sm-6">
+                            <label asp-for="PhoneNumber" class="form-label"></label>
+                            <input asp-for="PhoneNumber" class="form-control" autocomplete="tel" placeholder="+48 600 000 000" />
+                            <span asp-validation-for="PhoneNumber"></span>
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="Company" class="form-label"></label>
+                            <input asp-for="Company" class="form-control" autocomplete="organization" />
+                            <span asp-validation-for="Company"></span>
+                        </div>
+                        <div class="col-sm-6">
+                            <label asp-for="Password" class="form-label"></label> *
+                            <div class="input-group">
+                                <input asp-for="Password" class="form-control" autocomplete="new-password" />
+                                <button class="btn btn-outline-secondary" type="button" data-toggle-password="#Password" aria-label="Pokaż hasło"><i class="bi bi-eye"></i></button>
+                            </div>
+                            <div class="progress mt-2" role="progressbar" aria-label="Siła hasła"><div class="progress-bar" id="pwStrength" style="width:0"></div></div>
+                            <ul class="list-unstyled small mt-2 mb-0" id="pwRules">
+                                <li data-rule="len"><i class="bi bi-circle me-1"></i>co najmniej 8 znaków</li>
+                                <li data-rule="upper"><i class="bi bi-circle me-1"></i>wielka litera</li>
+                                <li data-rule="lower"><i class="bi bi-circle me-1"></i>mała litera</li>
+                                <li data-rule="digit"><i class="bi bi-circle me-1"></i>cyfra</li>
+                            </ul>
+                            <span asp-validation-for="Password"></span>
+                        </div>
+                        <div class="col-sm-6">
+                            <label asp-for="ConfirmPassword" class="form-label"></label> *
+                            <input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password" />
+                            <span asp-validation-for="ConfirmPassword"></span>
+                        </div>
+                        <div class="col-12">
+                            <div class="form-check">
+                                <input asp-for="AcceptTerms" class="form-check-input" />
+                                <label asp-for="AcceptTerms" class="form-check-label"></label> *
+                            </div>
+                            <div class="form-text">Rezerwacja wymaga zatwierdzenia przez administratora. Anulować można ją do momentu rozpoczęcia.</div>
+                            <span asp-validation-for="AcceptTerms" id="termsError"></span>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100 py-2 mt-4">Utwórz konto</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/account.js" asp-append-version="true"></script>
+}

@@ -1,0 +1,10 @@
+@{
+    var messages = new (string Key, string Type)[] { ("Success", "success"), ("Error", "danger"), ("Info", "info"), ("Warning", "warning") };
+}
+@foreach (var (key, type) in messages)
+{
+    if (TempData[key] is string text && !string.IsNullOrWhiteSpace(text))
+    {
+        <span class="d-none" data-toast="@text" data-type="@type"></span>
+    }
+}

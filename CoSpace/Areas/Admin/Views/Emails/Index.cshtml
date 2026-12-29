@@ -1,0 +1,69 @@
+@model List<EmailLog>
+@{
+    ViewData["Title"] = "Wysłane e-maile";
+}
+<div class="section-title">
+    <div>
+        <div class="eyebrow">System</div>
+        <h1 class="h2">Wysłane e-maile</h1>
+        <div class="text-muted">Rejestr powiadomień. Bez skonfigurowanego SMTP wiadomości zapisują się jako pliki .eml w folderze <code>App_Data/mail</code>.</div>
+    </div>
+</div>
+<div class="card">
+    @if (Model.Count == 0)
+    {
+        <div class="empty-state"><i class="bi bi-envelope"></i>Nie wysłano jeszcze żadnej wiadomości. Utwórz rezerwację, aby zobaczyć powiadomienia.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead><tr><th>Data</th><th>Odbiorca</th><th>Temat</th><th>Kanał</th><th>Status</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var m in Model)
+                    {
+                        <tr>
+                            <td class="text-nowrap text-muted">@m.CreatedAt.ToString("dd.MM.yyyy HH:mm:ss")</td>
+                            <td>@m.To</td>
+                            <td class="fw-semibold text-dark">@m.Subject</td>
+                            <td><span class="badge text-bg-light">@m.Channel</span></td>
+                            <td>
+                                @if (m.Success)
+                                {
+                                    <span class="status-badge status-approved"><i class="bi bi-check-circle-fill"></i>wysłano</span>
+                                }
+                                else
+                                {
+                                    <span class="status-badge status-rejected" title="@m.Error"><i class="bi bi-x-circle-fill"></i>błąd</span>
+                                }
+                            </td>
+                            <td class="text-end text-nowrap"><button class="btn btn-soft btn-sm" data-mail="@Url.Action("Show", new { id = m.Id })" data-subject="@m.Subject"><i class="bi bi-eye me-1"></i>Podgląd</button></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+<div class="modal fade" id="mailModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header"><h5 class="modal-title" id="mailSubject">Podgląd</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Zamknij"></button></div>
+            <div class="modal-body p-0"><iframe id="mailFrame" title="Treść wiadomości" style="width:100%;height:70vh;border:0" sandbox=""></iframe></div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            const modal = new bootstrap.Modal(document.getElementById('mailModal'));
+            document.querySelectorAll('[data-mail]').forEach(btn => btn.addEventListener('click', () => {
+                document.getElementById('mailSubject').textContent = btn.dataset.subject;
+                document.getElementById('mailFrame').src = btn.dataset.mail;
+                modal.show();
+            }));
+        })();
+    </script>
+}

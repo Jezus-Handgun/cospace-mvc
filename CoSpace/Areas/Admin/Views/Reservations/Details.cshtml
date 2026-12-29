@@ -1,0 +1,99 @@
+@model Reservation
+@{
+    ViewData["Title"] = $"Rezerwacja #{Model.Id}";
+    var conflicts = ViewBag.Conflicts as List<Reservation> ?? new();
+    var returnUrl = Url.Action("Details", new { id = Model.Id });
+    var canDecide = Model.Status == ReservationStatus.Pending && Model.End > DateTime.Now;
+    var canCancel = Model.IsActive && Model.End > DateTime.Now;
+}
+<div class="section-title">
+    <div>
+        <div class="eyebrow">Rezerwacja #@Model.Id</div>
+        <h1 class="h2 d-flex align-items-center gap-3 flex-wrap">@Model.Title <partial name="_StatusBadge" model="Model.Status" /></h1>
+        <div class="text-muted">@Format.Range(Model.Start, Model.End) · @Model.Room!.Name</div>
+    </div>
+    <a class="btn btn-light" asp-action="Index"><i class="bi bi-arrow-left me-1"></i>Lista rezerwacji</a>
+</div>
+
+<div class="row g-4">
+    <div class="col-xl-8">
+        @if (conflicts.Count > 0)
+        {
+            <div class="alert alert-warning">
+                <div class="fw-bold mb-1"><i class="bi bi-exclamation-triangle me-1"></i>W tym czasie sala ma inne aktywne rezerwacje:</div>
+                <ul class="mb-0">
+                    @foreach (var c in conflicts)
+                    {
+                        <li><a asp-action="Details" asp-route-id="@c.Id">#@c.Id</a> @Format.Range(c.Start, c.End) – @c.User?.FullName (@c.Status.DisplayName())</li>
+                    }
+                </ul>
+            </div>
+        }
+        <div class="card mb-4">
+            <div class="card-header">Szczegóły</div>
+            <div class="card-body">
+                <dl class="kv">
+                    <dt>Sala</dt><dd><span class="color-dot me-2" style="background:@Model.Room.Color"></span>@Model.Room.Name <span class="text-muted fw-normal">(@Model.Room.Location)</span></dd>
+                    <dt>Dzień</dt><dd>@Model.Start.Day()</dd>
+                    <dt>Godziny</dt><dd>@Model.Start.Time()–@Model.End.Time() (@Format.HoursText(Model.Hours))</dd>
+                    <dt>Liczba osób</dt><dd>@Model.Attendees / @Model.Room.Capacity</dd>
+                    <dt>Koszt</dt><dd>@Model.TotalPrice.Money() <span class="text-muted fw-normal">(@Model.Room.PricePerHour.Money() / h)</span></dd>
+                    <dt>Uwagi klienta</dt><dd>@(string.IsNullOrEmpty(Model.Notes) ? "—" : Model.Notes)</dd>
+                    <dt>Komentarz admina</dt><dd>@(string.IsNullOrEmpty(Model.AdminComment) ? "—" : Model.AdminComment)</dd>
+                    <dt>Utworzona</dt><dd>@Model.CreatedAt.ToString("dd.MM.yyyy HH:mm")</dd>
+                    <dt>Ostatnia zmiana</dt><dd>@(Model.UpdatedAt?.ToString("dd.MM.yyyy HH:mm") ?? "—")</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-4">
+        <div class="card mb-4">
+            <div class="card-header">Klient</div>
+            <div class="card-body">
+                <div class="d-flex align-items-center gap-3 mb-3">
+                    <span class="avatar" style="width:3rem;height:3rem;font-size:1rem">@($"{Model.User?.FirstName.FirstOrDefault()}{Model.User?.LastName.FirstOrDefault()}")</span>
+                    <div>
+                        <div class="fw-bold text-dark">@Model.User?.FullName</div>
+                        <div class="small text-muted">@Model.User?.Company</div>
+                    </div>
+                </div>
+                <div class="small"><i class="bi bi-envelope me-2 text-primary"></i><a href="mailto:@Model.User?.Email">@Model.User?.Email</a></div>
+                @if (!string.IsNullOrEmpty(Model.User?.PhoneNumber))
+                {
+                    <div class="small mt-1"><i class="bi bi-telephone me-2 text-primary"></i>@Model.User.PhoneNumber</div>
+                }
+                <div class="small mt-1"><i class="bi bi-clock-history me-2 text-primary"></i>@ViewBag.UserHistory rezerwacji łącznie</div>
+            </div>
+        </div>
+
+        @if (canDecide)
+        {
+            <div class="card mb-3">
+                <div class="card-header">Decyzja</div>
+                <div class="card-body">
+                    <form method="post" asp-action="Approve" class="mb-3">
+                        <input type="hidden" name="Id" value="@Model.Id" />
+                        <input type="hidden" name="returnUrl" value="@returnUrl" />
+                        <label class="form-label" for="approveComment">Komentarz (opcjonalnie)</label>
+                        <textarea class="form-control mb-2" id="approveComment" name="Comment" rows="2" maxlength="500" placeholder="np. Przygotujemy salę 15 min wcześniej."></textarea>
+                        <button class="btn btn-success w-100" type="submit"><i class="bi bi-check-lg me-1"></i>Zatwierdź</button>
+                    </form>
+                    <form method="post" asp-action="Reject">
+                        <input type="hidden" name="Id" value="@Model.Id" />
+                        <input type="hidden" name="returnUrl" value="@returnUrl" />
+                        <label class="form-label" for="rejectComment">Powód odrzucenia</label>
+                        <textarea class="form-control mb-2" id="rejectComment" name="Comment" rows="2" maxlength="500" placeholder="np. Sala zarezerwowana na wydarzenie wewnętrzne."></textarea>
+                        <button class="btn btn-outline-danger w-100" type="submit"><i class="bi bi-x-lg me-1"></i>Odrzuć</button>
+                    </form>
+                </div>
+            </div>
+        }
+        @if (canCancel && Model.Status == ReservationStatus.Approved)
+        {
+            <button class="btn btn-outline-danger w-100"
+                    data-confirm-action="@Url.Action("Cancel")" data-confirm-id="@Model.Id" data-confirm-return="@returnUrl"
+                    data-confirm-title="Anulować zatwierdzoną rezerwację?" data-confirm="Klient otrzyma e-mail z informacją o anulowaniu."
+                    data-confirm-comment data-confirm-button="Anuluj rezerwację"><i class="bi bi-slash-circle me-1"></i>Anuluj rezerwację</button>
+        }
+    </div>
+</div>

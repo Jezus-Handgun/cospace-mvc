@@ -1,0 +1,157 @@
+@inject UserManager<AppUser> UserManager
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
+@{
+    var currentUser = User.Identity?.IsAuthenticated == true ? await UserManager.GetUserAsync(User) : null;
+    var isAdmin = User.IsInRole(Roles.Admin);
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString();
+    var area = ViewContext.RouteData.Values["area"]?.ToString();
+    var fullWidth = ViewData["FullWidth"] as bool? == true;
+    var initials = currentUser is null ? "" : $"{currentUser.FirstName.FirstOrDefault()}{currentUser.LastName.FirstOrDefault()}".ToUpper();
+}
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="csrf-token" content="@Antiforgery.GetAndStoreTokens(Context).RequestToken" />
+    <title>@ViewData["Title"] – CoSpace</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/lib/bootstrap-icons/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    @await RenderSectionAsync("Head", required: false)
+</head>
+<body class="@(area == "Admin" ? "admin-body" : "")">
+    <header>
+        <nav class="navbar navbar-expand-lg cs-navbar sticky-top">
+            <div class="@(fullWidth ? "container-fluid px-lg-4" : "container")">
+                <a class="navbar-brand cs-brand" asp-area="" asp-controller="Home" asp-action="Index">
+                    <span class="cs-logo"><i class="bi bi-buildings"></i></span> CoSpace
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
+                        aria-controls="mainNav" aria-expanded="false" aria-label="Pokaż menu">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="mainNav">
+                    <ul class="navbar-nav me-auto ms-lg-3">
+                        <li class="nav-item">
+                            <a class="nav-link @(area == null && controller == "Rooms" ? "active" : "")" asp-area="" asp-controller="Rooms" asp-action="Index">
+                                <i class="bi bi-grid me-1"></i>Sale i biurka
+                            </a>
+                        </li>
+                        @if (currentUser is not null)
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link @(area == null && controller == "Reservations" ? "active" : "")" asp-area="" asp-controller="Reservations" asp-action="Index">
+                                    <i class="bi bi-calendar-check me-1"></i>Moje rezerwacje
+                                </a>
+                            </li>
+                        }
+                        @if (isAdmin)
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link @(area == "Admin" ? "active" : "")" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">
+                                    <i class="bi bi-speedometer2 me-1"></i>Panel administratora
+                                </a>
+                            </li>
+                        }
+                    </ul>
+                    <div class="d-flex align-items-center gap-2 mt-3 mt-lg-0">
+                        @if (currentUser is not null)
+                        {
+                            <a class="btn btn-primary btn-sm px-3" asp-area="" asp-controller="Reservations" asp-action="Create">
+                                <i class="bi bi-plus-lg me-1"></i>Zarezerwuj
+                            </a>
+                            <div class="dropdown">
+                                <button class="btn btn-link text-decoration-none d-flex align-items-center gap-2 text-body" data-bs-toggle="dropdown" aria-expanded="false">
+                                    <span class="avatar">@initials</span>
+                                    <span class="d-none d-md-inline fw-semibold">@currentUser.FirstName</span>
+                                    <i class="bi bi-chevron-down small"></i>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    <li class="px-3 py-2">
+                                        <div class="fw-bold text-dark">@currentUser.FullName</div>
+                                        <div class="small text-muted">@currentUser.Email</div>
+                                        @if (isAdmin)
+                                        {
+                                            <span class="badge bg-dark mt-1">Administrator</span>
+                                        }
+                                    </li>
+                                    <li><hr class="dropdown-divider" /></li>
+                                    <li><a class="dropdown-item" asp-area="" asp-controller="Reservations" asp-action="Index"><i class="bi bi-calendar-check"></i>Moje rezerwacje</a></li>
+                                    <li><a class="dropdown-item" asp-area="" asp-controller="Reservations" asp-action="Create"><i class="bi bi-plus-circle"></i>Nowa rezerwacja</a></li>
+                                    @if (isAdmin)
+                                    {
+                                        <li><a class="dropdown-item" asp-area="Admin" asp-controller="Dashboard" asp-action="Index"><i class="bi bi-speedometer2"></i>Panel administratora</a></li>
+                                    }
+                                    <li><hr class="dropdown-divider" /></li>
+                                    <li>
+                                        <form asp-area="" asp-controller="Account" asp-action="Logout" method="post">
+                                            <button type="submit" class="dropdown-item text-danger"><i class="bi bi-box-arrow-right"></i>Wyloguj</button>
+                                        </form>
+                                    </li>
+                                </ul>
+                            </div>
+                        }
+                        else
+                        {
+                            <a class="btn btn-link text-body fw-semibold text-decoration-none" asp-area="" asp-controller="Account" asp-action="Login">Zaloguj się</a>
+                            <a class="btn btn-primary btn-sm px-3" asp-area="" asp-controller="Account" asp-action="Register">Załóż konto</a>
+                        }
+                    </div>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <partial name="_Alerts" />
+
+    @if (fullWidth)
+    {
+        <main role="main">@RenderBody()</main>
+    }
+    else
+    {
+        <main role="main" class="container pb-4">@RenderBody()</main>
+    }
+
+    <footer class="cs-footer">
+        <div class="container d-flex flex-column flex-md-row justify-content-between gap-2">
+            <div><span class="fw-bold text-dark">CoSpace</span> · rezerwacja sal konferencyjnych i coworkingu · &copy; @DateTime.Now.Year</div>
+            <div>Projekt semestralny – ASP.NET Core MVC</div>
+        </div>
+    </footer>
+
+    <!-- Uniwersalne okno potwierdzenia (obsługa w site.js) -->
+    <div class="modal fade" id="confirmModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <form method="post" class="modal-content">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="Id" />
+                <input type="hidden" name="returnUrl" />
+                <div class="modal-header">
+                    <h5 class="modal-title">Potwierdź operację</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Zamknij"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="confirm-text mb-0"></p>
+                    <div class="confirm-comment d-none mt-3">
+                        <label class="form-label" for="confirmComment">Komentarz dla klienta (opcjonalnie)</label>
+                        <textarea id="confirmComment" name="Comment" class="form-control" rows="3" maxlength="500"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Wróć</button>
+                    <button type="submit" class="btn btn-danger">Potwierdź</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="toast-container position-fixed bottom-0 end-0 p-3" id="toastContainer"></div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

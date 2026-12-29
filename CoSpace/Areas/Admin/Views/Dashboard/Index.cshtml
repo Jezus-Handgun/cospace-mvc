@@ -1,0 +1,204 @@
+@model DashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+    var revenueDelta = Model.RevenueLastMonth > 0 ? (double)((Model.RevenueThisMonth - Model.RevenueLastMonth) / Model.RevenueLastMonth * 100) : (double?)null;
+    var statusOrder = Enum.GetValues<ReservationStatus>();
+}
+<div class="section-title">
+    <div>
+        <div class="eyebrow">Panel administratora</div>
+        <h1 class="h2">Dashboard</h1>
+        <div class="text-muted">@DateTime.Today.Day() · <span class="live-dot me-1"></span><span id="liveInfo">dane na żywo</span></div>
+    </div>
+    <div class="d-flex gap-2">
+        <a class="btn btn-soft" asp-controller="Availability" asp-action="Generate"><i class="bi bi-calendar-plus me-1"></i>Generuj terminy</a>
+        <a class="btn btn-primary" asp-controller="Reservations" asp-action="Queue"><i class="bi bi-inbox me-1"></i>Kolejka zatwierdzeń</a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="card kpi h-100"><div class="card-body">
+            <div class="d-flex justify-content-between align-items-start">
+                <div><div class="kpi-label">Aktywne rezerwacje</div><div class="kpi-value" id="kpiActive">@Model.ActiveReservations</div></div>
+                <div class="kpi-icon"><i class="bi bi-calendar-check"></i></div>
+            </div>
+            <div class="small text-muted mt-2">oczekujące i zatwierdzone, przyszłe</div>
+        </div></div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <a class="card kpi kpi-amber h-100 text-reset" asp-controller="Reservations" asp-action="Queue"><div class="card-body">
+            <div class="d-flex justify-content-between align-items-start">
+                <div><div class="kpi-label">Do zatwierdzenia</div><div class="kpi-value" id="kpiPending">@Model.PendingReservations</div></div>
+                <div class="kpi-icon"><i class="bi bi-hourglass-split"></i></div>
+            </div>
+            <div class="small text-muted mt-2">przejdź do kolejki <i class="bi bi-arrow-right"></i></div>
+        </div></a>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="card kpi kpi-green h-100"><div class="card-body">
+            <div class="d-flex justify-content-between align-items-start">
+                <div><div class="kpi-label">Przychód w tym miesiącu</div><div class="kpi-value">@Model.RevenueThisMonth.Money()</div></div>
+                <div class="kpi-icon"><i class="bi bi-cash-stack"></i></div>
+            </div>
+            <div class="small mt-2 @(revenueDelta >= 0 ? "text-success" : "text-danger")">
+                @if (revenueDelta.HasValue)
+                {
+                    <span><i class="bi @(revenueDelta >= 0 ? "bi-arrow-up-right" : "bi-arrow-down-right")"></i> @revenueDelta.Value.ToString("0")% vs poprzedni miesiąc (@Model.RevenueLastMonth.Money())</span>
+                }
+                else
+                {
+                    <span class="text-muted">tylko rezerwacje zatwierdzone</span>
+                }
+            </div>
+        </div></div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="card kpi kpi-sky h-100"><div class="card-body">
+            <div class="d-flex justify-content-between align-items-start">
+                <div><div class="kpi-label">Obłożenie (7 dni)</div><div class="kpi-value">@Model.OccupancyNext7Days.ToString("0")%</div></div>
+                <div class="kpi-icon"><i class="bi bi-pie-chart"></i></div>
+            </div>
+            <div class="small text-muted mt-2">dziś: <strong id="kpiToday">@Model.TodayReservations</strong> rez. · @Model.ActiveRooms sal · @Model.UsersCount użytk.</div>
+        </div></div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-xl-8">
+        <div class="card h-100">
+            <div class="card-header">Rezerwacje na najbliższe 14 dni</div>
+            <div class="card-body"><canvas id="daysChart" height="120"></canvas></div>
+        </div>
+    </div>
+    <div class="col-xl-4">
+        <div class="card h-100">
+            <div class="card-header">Statusy wszystkich rezerwacji</div>
+            <div class="card-body d-flex align-items-center justify-content-center"><canvas id="statusChart" style="max-height:260px"></canvas></div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-xl-5">
+        <div class="card h-100">
+            <div class="card-header">Obłożenie sal w najbliższych 7 dniach</div>
+            <div class="card-body">
+                @foreach (var s in Model.RoomStats.OrderByDescending(s => s.Occupancy))
+                {
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between small mb-1">
+                            <span class="fw-semibold text-dark"><span class="color-dot me-2" style="background:@s.Color"></span>@s.Name</span>
+                            <span class="text-muted">@Format.Num(s.ReservedHours) / @Format.Num(s.AvailableHours) h · <strong class="text-dark">@s.Occupancy.ToString("0")%</strong></span>
+                        </div>
+                        <div class="progress"><div class="progress-bar" style="width:@s.Occupancy.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)%;background:@s.Color"></div></div>
+                        <div class="small text-muted mt-1">przychód w tym miesiącu: @s.Revenue.Money()</div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-7">
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between"><span>Dzisiaj</span><span class="text-muted small">@Model.Today.Count rezerwacji</span></div>
+            @if (Model.Today.Count == 0)
+            {
+                <div class="card-body text-muted">Na dziś nie ma aktywnych rezerwacji.</div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table align-middle">
+                        <tbody>
+                            @foreach (var r in Model.Today)
+                            {
+                                <tr>
+                                    <td class="fw-bold text-dark">@r.Start.Time()–@r.End.Time()</td>
+                                    <td><span class="color-dot me-2" style="background:@r.Room!.Color"></span>@r.Room.Name</td>
+                                    <td>@r.Title<div class="small text-muted">@r.User?.FullName</div></td>
+                                    <td><partial name="_StatusBadge" model="r.Status" /></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+        <div class="card">
+            <div class="card-header d-flex justify-content-between">
+                <span>Ostatnio utworzone</span>
+                <a class="small" asp-controller="Reservations" asp-action="Index">Wszystkie →</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead><tr><th>#</th><th>Klient</th><th>Sala / termin</th><th>Status</th><th class="text-end">Koszt</th></tr></thead>
+                    <tbody>
+                        @foreach (var r in Model.Latest)
+                        {
+                            <tr style="cursor:pointer" onclick="location.href='@Url.Action("Details", "Reservations", new { id = r.Id })'">
+                                <td class="text-muted">@r.Id</td>
+                                <td><div class="fw-semibold text-dark">@r.User?.FullName</div><div class="small text-muted">@r.CreatedAt.ToString("dd.MM HH:mm")</div></td>
+                                <td>@r.Room?.Name<div class="small text-muted">@Format.Range(r.Start, r.End)</div></td>
+                                <td><partial name="_StatusBadge" model="r.Status" /></td>
+                                <td class="text-end fw-semibold text-nowrap">@r.TotalPrice.Money()</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/lib/chartjs/chart.umd.min.js"></script>
+    <script>
+        (function () {
+            Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+            Chart.defaults.color = '#64748b';
+
+            new Chart(document.getElementById('daysChart'), {
+                type: 'bar',
+                data: {
+                    labels: @Json.Serialize(Model.DayLabels),
+                    datasets: [
+                        { label: 'Zatwierdzone', data: @Json.Serialize(Model.DayApproved), backgroundColor: '#10b981', borderRadius: 6 },
+                        { label: 'Oczekujące', data: @Json.Serialize(Model.DayPending), backgroundColor: '#f59e0b', borderRadius: 6 }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } } },
+                    plugins: { legend: { position: 'bottom' } }
+                }
+            });
+
+            new Chart(document.getElementById('statusChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: @Json.Serialize(statusOrder.Select(s => s.DisplayName())),
+                    datasets: [{
+                        data: @Json.Serialize(statusOrder.Select(s => Model.StatusCounts.GetValueOrDefault(s))),
+                        backgroundColor: @Json.Serialize(statusOrder.Select(s => s.CalendarColor())),
+                        borderWidth: 0
+                    }]
+                },
+                options: { cutout: '62%', plugins: { legend: { position: 'bottom' } } }
+            });
+
+            // Liczniki odświeżane co 30 s przez API (bez przeładowania strony)
+            async function refresh() {
+                try {
+                    const s = await CoSpace.api('@Url.Content("~/api/admin/stats")');
+                    document.getElementById('kpiPending').textContent = s.pending;
+                    document.getElementById('kpiActive').textContent = s.active;
+                    document.getElementById('kpiToday').textContent = s.today;
+                    document.getElementById('liveInfo').textContent = 'odświeżono ' + s.generatedAt;
+                    const badge = document.getElementById('pendingBadge');
+                    if (badge) { badge.textContent = s.pending; badge.classList.toggle('d-none', s.pending === 0); }
+                } catch { /* brak połączenia – spróbujemy później */ }
+            }
+            setInterval(refresh, 30000);
+        })();
+    </script>
+}

@@ -1,0 +1,26 @@
+@model ReservationFormViewModel
+@{
+    ViewData["Title"] = "Nowa rezerwacja";
+}
+<div class="page-header">
+    <div class="eyebrow">Rezerwacja</div>
+    <h1>Nowa rezerwacja</h1>
+    <p class="lead">Wybierz salę, dzień i wolne godziny. Koszt policzymy automatycznie.</p>
+</div>
+
+@if (Model.Rooms.Count == 0)
+{
+    <div class="card empty-state">
+        <i class="bi bi-door-closed"></i>
+        <p>Obecnie nie ma sal dostępnych do rezerwacji.</p>
+    </div>
+}
+else
+{
+    <partial name="_ReservationForm" model="Model" />
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/reservation-form.js" asp-append-version="true"></script>
+}

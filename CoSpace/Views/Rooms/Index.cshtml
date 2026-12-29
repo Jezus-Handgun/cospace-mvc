@@ -1,0 +1,90 @@
+@model RoomFilterViewModel
+@{
+    ViewData["Title"] = "Sale i biurka";
+    var types = Enum.GetValues<RoomType>();
+}
+<div class="page-header">
+    <div class="eyebrow">Katalog usług</div>
+    <h1>Sale konferencyjne, salki i biurka</h1>
+    <p class="lead">Wybierz przestrzeń dopasowaną do spotkania. Cena jest podana za godzinę.</p>
+</div>
+
+<div class="row g-4">
+    <aside class="col-lg-3">
+        <form method="get" asp-action="Index" class="card filter-card sticky-panel" data-autosubmit>
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-funnel me-2"></i>Filtry</span>
+                <a asp-action="Index" class="small fw-semibold">Wyczyść</a>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <label class="form-label" for="Q">Szukaj</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+                        <input type="search" class="form-control" id="Q" name="Q" value="@Model.Q" placeholder="nazwa, opis, piętro…" />
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="Type">Typ</label>
+                    <select class="form-select" id="Type" name="Type">
+                        <option value="">Wszystkie typy</option>
+                        @foreach (var t in types)
+                        {
+                            <option value="@t" selected="@(Model.Type == t)">@t.DisplayName()</option>
+                        }
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="MinCapacity">Liczba osób (min.)</label>
+                    <input type="number" class="form-control" id="MinCapacity" name="MinCapacity" min="1" max="500" value="@Model.MinCapacity" placeholder="np. 10" />
+                </div>
+                <div class="mb-3">
+                    <div class="form-label">Udogodnienia</div>
+                    @foreach (var a in Model.AllAmenities)
+                    {
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="AmenityIds" value="@a.Id" id="am-@a.Id" checked="@Model.AmenityIds.Contains(a.Id)" />
+                            <label class="form-check-label" for="am-@a.Id"><i class="bi @a.Icon"></i>@a.Name</label>
+                        </div>
+                    }
+                </div>
+                <div>
+                    <label class="form-label" for="Sort">Sortuj</label>
+                    <select class="form-select" id="Sort" name="Sort">
+                        <option value="name" selected="@(Model.Sort == "name")">Nazwa A–Z</option>
+                        <option value="price" selected="@(Model.Sort == "price")">Cena rosnąco</option>
+                        <option value="price_desc" selected="@(Model.Sort == "price_desc")">Cena malejąco</option>
+                        <option value="capacity" selected="@(Model.Sort == "capacity")">Największe sale</option>
+                    </select>
+                </div>
+                <noscript><button class="btn btn-primary w-100 mt-3">Filtruj</button></noscript>
+            </div>
+        </form>
+    </aside>
+
+    <section class="col-lg-9">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div class="text-muted">Znaleziono: <strong class="text-dark">@Model.Rooms.Count</strong></div>
+        </div>
+        @if (Model.Rooms.Count == 0)
+        {
+            <div class="card empty-state">
+                <i class="bi bi-emoji-frown"></i>
+                <h2 class="h5 text-dark">Brak sal spełniających kryteria</h2>
+                <p>Zmień filtry, np. zmniejsz liczbę osób lub odznacz część udogodnień.</p>
+                <a asp-action="Index" class="btn btn-soft">Pokaż wszystkie</a>
+            </div>
+        }
+        else
+        {
+            <div class="row g-4">
+                @foreach (var room in Model.Rooms)
+                {
+                    <div class="col-md-6 col-xl-4">
+                        <partial name="_RoomCard" model="room" />
+                    </div>
+                }
+            </div>
+        }
+    </section>
+</div>

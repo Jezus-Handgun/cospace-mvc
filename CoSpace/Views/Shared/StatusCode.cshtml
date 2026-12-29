@@ -1,0 +1,18 @@
+@{
+    var code = ViewData["Code"] as int? ?? 0;
+    var (title, text, icon) = code switch
+    {
+        404 => ("Nie znaleziono strony", "Strona, której szukasz, nie istnieje lub została przeniesiona.", "bi-signpost-split"),
+        403 => ("Brak dostępu", "Nie masz uprawnień do tego zasobu.", "bi-shield-lock"),
+        _ => ($"Błąd {code}", "Nie udało się obsłużyć żądania.", "bi-exclamation-triangle")
+    };
+    ViewData["Title"] = title;
+}
+<div class="empty-state py-5">
+    <i class="bi @icon"></i>
+    <div class="eyebrow mb-1">Kod @code</div>
+    <h1 class="h3 text-dark">@title</h1>
+    <p>@text</p>
+    <a class="btn btn-primary mt-2" asp-area="" asp-controller="Home" asp-action="Index">Strona główna</a>
+    <a class="btn btn-soft mt-2" asp-area="" asp-controller="Rooms" asp-action="Index">Przeglądaj sale</a>
+</div>

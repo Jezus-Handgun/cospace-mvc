@@ -1,0 +1,110 @@
+@model Reservation
+@{
+    ViewData["Title"] = $"Rezerwacja #{Model.Id}";
+    var room = Model.Room!;
+    var steps = new[]
+    {
+        ("Utworzona", Model.CreatedAt, true),
+        (Model.Status switch
+        {
+            ReservationStatus.Approved => "Zatwierdzona",
+            ReservationStatus.Rejected => "Odrzucona",
+            ReservationStatus.Cancelled => "Anulowana",
+            _ => "Czeka na decyzję"
+        }, Model.UpdatedAt ?? Model.CreatedAt, Model.Status != ReservationStatus.Pending),
+        ("Spotkanie", Model.Start, Model.Status == ReservationStatus.Approved && Model.Start <= DateTime.Now)
+    };
+}
+<div class="page-header section-title">
+    <div>
+        <div class="eyebrow">Rezerwacja #@Model.Id</div>
+        <h1 class="d-flex align-items-center gap-3 flex-wrap">@Model.Title <partial name="_StatusBadge" model="Model.Status" /></h1>
+        <p class="lead">@Format.Range(Model.Start, Model.End)</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a class="btn btn-light" asp-action="Index"><i class="bi bi-arrow-left me-1"></i>Moje rezerwacje</a>
+        @if (Model.CanBeChangedByUser && Model.UserId == UserManagerHelper.Id(User))
+        {
+            <a class="btn btn-soft" asp-action="Edit" asp-route-id="@Model.Id"><i class="bi bi-pencil me-1"></i>Edytuj</a>
+            <button class="btn btn-outline-danger"
+                    data-confirm-action="@Url.Action("Cancel", new { id = Model.Id })"
+                    data-confirm-title="Anulować rezerwację?"
+                    data-confirm="Termin zostanie zwolniony. Tej operacji nie można cofnąć."
+                    data-confirm-button="Tak, anuluj"><i class="bi bi-x-lg me-1"></i>Anuluj</button>
+        }
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        @if (!string.IsNullOrEmpty(Model.AdminComment))
+        {
+            <div class="alert @(Model.Status == ReservationStatus.Rejected ? "alert-danger" : "alert-info") d-flex gap-2">
+                <i class="bi bi-chat-left-text fs-5"></i>
+                <div><strong>Komentarz administratora:</strong><br />@Model.AdminComment</div>
+            </div>
+        }
+        <div class="card mb-4">
+            <div class="card-header">Szczegóły rezerwacji</div>
+            <div class="card-body">
+                <dl class="kv">
+                    <dt>Sala</dt><dd><span class="color-dot me-2" style="background:@room.Color"></span><a asp-controller="Rooms" asp-action="Details" asp-route-id="@room.Id">@room.Name</a></dd>
+                    <dt>Lokalizacja</dt><dd>@room.Location</dd>
+                    <dt>Dzień</dt><dd>@Model.Start.Day()</dd>
+                    <dt>Godziny</dt><dd>@Model.Start.Time()–@Model.End.Time() (@Format.HoursText(Model.Hours))</dd>
+                    <dt>Liczba osób</dt><dd>@Model.Attendees z @room.Capacity</dd>
+                    <dt>Cena za godzinę</dt><dd>@room.PricePerHour.Money()</dd>
+                    <dt>Koszt</dt><dd class="fs-5">@Model.TotalPrice.Money()</dd>
+                    <dt>Uwagi</dt><dd>@(string.IsNullOrEmpty(Model.Notes) ? "—" : Model.Notes)</dd>
+                    <dt>Rezerwujący</dt><dd>@Model.User?.FullName (@Model.User?.Email)</dd>
+                </dl>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-header">Udogodnienia w sali</div>
+            <div class="card-body">
+                @foreach (var a in room.Amenities.OrderBy(a => a.Name))
+                {
+                    <span class="amenity-chip"><i class="bi @a.Icon"></i>@a.Name</span>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header">Przebieg</div>
+            <div class="card-body">
+                <ul class="list-unstyled mb-0">
+                    @foreach (var (label, date, done) in steps)
+                    {
+                        <li class="d-flex gap-3 mb-3">
+                            <i class="bi @(done ? "bi-check-circle-fill text-success" : "bi-circle text-muted") fs-5"></i>
+                            <div>
+                                <div class="fw-semibold text-dark">@label</div>
+                                <div class="small text-muted">@date.ToString("dd.MM.yyyy HH:mm")</div>
+                            </div>
+                        </li>
+                    }
+                </ul>
+                <hr />
+                <div class="small text-muted">
+                    @switch (Model.Status)
+                    {
+                        case ReservationStatus.Pending:
+                            <text>Administrator zdecyduje o rezerwacji. O zmianie statusu poinformujemy Cię e-mailem.</text>
+                            break;
+                        case ReservationStatus.Approved:
+                            <text>Wszystko gotowe. Do zobaczenia w CoSpace!</text>
+                            break;
+                        case ReservationStatus.Rejected:
+                            <text>Wybierz inny termin – <a asp-action="Create" asp-route-roomId="@room.Id">zarezerwuj ponownie</a>.</text>
+                            break;
+                        default:
+                            <text>Rezerwacja nie jest aktywna.</text>
+                            break;
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

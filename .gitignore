@@ -1,0 +1,19 @@
+# Build
+bin/
+obj/
+*.user
+*.suo
+.vs/
+.vscode/
+.idea/
+
+# Baza SQLite i e-maile trybu deweloperskiego
+CoSpace/App_Data/
+*.db
+*.db-shm
+*.db-wal
+
+# Logi / systemowe
+*.log
+.DS_Store
+Thumbs.db

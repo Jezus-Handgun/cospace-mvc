@@ -1,0 +1,21 @@
+@model ReservationFormViewModel
+@{
+    ViewData["Title"] = $"Edycja rezerwacji #{Model.Id}";
+}
+<div class="page-header">
+    <div class="eyebrow">Rezerwacja #@Model.Id</div>
+    <h1>Edycja rezerwacji</h1>
+    <p class="lead">Zmień termin lub szczegóły. Obecny status:
+        @if (Model.CurrentStatus is { } st)
+        {
+            <partial name="_StatusBadge" model="st" />
+        }
+    </p>
+</div>
+
+<partial name="_ReservationForm" model="Model" />
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/reservation-form.js" asp-append-version="true"></script>
+}

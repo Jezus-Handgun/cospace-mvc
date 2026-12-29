@@ -1,0 +1,152 @@
+@model ReservationFormViewModel
+@{
+    var isEdit = Model.Id.HasValue;
+}
+<form method="post" novalidate id="reservationForm"
+      data-api="@Url.Content("~/api/rooms/")"
+      data-exclude="@Model.Id"
+      data-initial-start="@Model.StartTime"
+      data-initial-end="@Model.EndTime">
+    <input type="hidden" asp-for="Id" />
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+            <div class="card mb-4">
+                <div class="card-header"><span class="badge rounded-pill text-bg-primary me-2">1</span>Sala i data</div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-7">
+                            <label asp-for="RoomId" class="form-label"></label>
+                            <select asp-for="RoomId" class="form-select">
+                                @foreach (var group in Model.Rooms.GroupBy(r => r.Type))
+                                {
+                                    <optgroup label="@group.Key.DisplayName()">
+                                        @foreach (var r in group)
+                                        {
+                                            <option value="@r.Id" selected="@(Model.RoomId == r.Id)"
+                                                    data-price="@r.PricePerHour.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                                    data-capacity="@r.Capacity" data-color="@r.Color"
+                                                    data-location="@r.Location">@r.Name (do @r.Capacity os., @r.PricePerHour.Money()/h)</option>
+                                        }
+                                    </optgroup>
+                                }
+                            </select>
+                            <span asp-validation-for="RoomId"></span>
+                        </div>
+                        <div class="col-md-5">
+                            <label asp-for="Date" class="form-label"></label>
+                            <input asp-for="Date" class="form-control" type="date"
+                                   min="@DateTime.Today.ToString("yyyy-MM-dd")"
+                                   max="@DateTime.Today.AddDays(CoSpace.Services.ReservationRules.MaxDaysAhead).ToString("yyyy-MM-dd")" />
+                            <span asp-validation-for="Date"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <span><span class="badge rounded-pill text-bg-primary me-2">2</span>Godziny</span>
+                    <div class="legend">
+                        <span><i class="l-free"></i>wolne</span>
+                        <span><i class="l-busy"></i>zajęte</span>
+                        <span><i class="l-sel"></i>Twój wybór</span>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div id="dayInfo" class="text-muted small mb-2">Wybierz salę i datę, aby zobaczyć wolne godziny.</div>
+                    <div class="timeline mb-1" id="timeline" aria-hidden="true"></div>
+                    <div class="timeline-scale mb-3" id="timelineScale"></div>
+                    <div class="row g-3">
+                        <div class="col-sm-6">
+                            <label asp-for="StartTime" class="form-label"></label>
+                            <select asp-for="StartTime" class="form-select">
+                                <option value="">-- wybierz --</option>
+                                @if (!string.IsNullOrEmpty(Model.StartTime))
+                                {
+                                    <option value="@Model.StartTime" selected>@Model.StartTime</option>
+                                }
+                            </select>
+                            <span asp-validation-for="StartTime"></span>
+                        </div>
+                        <div class="col-sm-6">
+                            <label asp-for="EndTime" class="form-label"></label>
+                            <select asp-for="EndTime" class="form-select">
+                                <option value="">-- wybierz --</option>
+                                @if (!string.IsNullOrEmpty(Model.EndTime))
+                                {
+                                    <option value="@Model.EndTime" selected>@Model.EndTime</option>
+                                }
+                            </select>
+                            <span asp-validation-for="EndTime"></span>
+                        </div>
+                    </div>
+                    <div id="freeChips" class="mt-3 d-flex flex-wrap gap-2"></div>
+                </div>
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-header"><span class="badge rounded-pill text-bg-primary me-2">3</span>Szczegóły spotkania</div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-8">
+                            <label asp-for="Title" class="form-label"></label>
+                            <input asp-for="Title" class="form-control" placeholder="np. Szkolenie z Excela dla działu sprzedaży" maxlength="100" />
+                            <span asp-validation-for="Title"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="Attendees" class="form-label"></label>
+                            <input asp-for="Attendees" class="form-control" type="number" min="1" />
+                            <div class="form-text" id="capacityHint"></div>
+                            <span asp-validation-for="Attendees"></span>
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="Notes" class="form-label"></label>
+                            <textarea asp-for="Notes" class="form-control" rows="3" maxlength="1000" placeholder="np. potrzebujemy dodatkowego mikrofonu, catering o 12:00"></textarea>
+                            <div class="form-text text-end"><span id="notesCount">0</span>/1000</div>
+                            <span asp-validation-for="Notes"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card summary-card sticky-panel">
+                <div class="card-header">Podsumowanie</div>
+                <div class="card-body">
+                    <div class="d-flex align-items-center gap-2 mb-3">
+                        <span class="color-dot" id="sumColor"></span>
+                        <strong class="text-dark" id="sumRoom">–</strong>
+                    </div>
+                    <dl class="kv small mb-3">
+                        <dt>Lokalizacja</dt><dd id="sumLocation">–</dd>
+                        <dt>Data</dt><dd id="sumDate">–</dd>
+                        <dt>Godziny</dt><dd id="sumTime">–</dd>
+                        <dt>Czas</dt><dd id="sumHours">–</dd>
+                        <dt>Cena za godz.</dt><dd id="sumPrice">–</dd>
+                    </dl>
+                    <div class="text-muted small">Do zapłaty</div>
+                    <div class="summary-total mb-3" id="sumTotal">0,00 zł</div>
+                    @if (isEdit && Model.CurrentStatus == ReservationStatus.Approved)
+                    {
+                        <div class="alert alert-warning small py-2">
+                            <i class="bi bi-exclamation-triangle me-1"></i>Rezerwacja jest zatwierdzona. Zmiana sali lub godzin spowoduje, że ponownie będzie czekać na zatwierdzenie.
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="alert alert-info small py-2">
+                            <i class="bi bi-info-circle me-1"></i>Po wysłaniu rezerwacja czeka na zatwierdzenie przez administratora. Dostaniesz e-mail.
+                        </div>
+                    }
+                    <button type="submit" class="btn btn-primary w-100 py-2" id="submitBtn">
+                        <i class="bi @(isEdit ? "bi-save" : "bi-send") me-2"></i>@(isEdit ? "Zapisz zmiany" : "Wyślij rezerwację")
+                    </button>
+                    <a class="btn btn-link w-100 mt-1" asp-action="@(isEdit ? "Details" : "Index")" asp-route-id="@Model.Id">Anuluj</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>

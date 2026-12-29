@@ -1,0 +1,63 @@
+@model List<Room>
+@{
+    ViewData["Title"] = "Sale";
+    var upcoming = ViewBag.Upcoming as Dictionary<int, int> ?? new();
+}
+<div class="section-title">
+    <div>
+        <div class="eyebrow">Oferta</div>
+        <h1 class="h2">Sale i stanowiska</h1>
+        <div class="text-muted">Usługi dostępne do rezerwacji: @Model.Count(r => r.IsActive) aktywnych z @Model.Count</div>
+    </div>
+    <a class="btn btn-primary" asp-action="Create"><i class="bi bi-plus-lg me-1"></i>Dodaj salę</a>
+</div>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr><th>Sala</th><th>Typ</th><th class="text-center">Miejsca</th><th class="text-end">Cena / h</th><th>Udogodnienia</th><th class="text-center">Nadchodzące</th><th>Aktywna</th><th class="text-end">Akcje</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var r in Model)
+                {
+                    <tr class="@(r.IsActive ? "" : "opacity-50")">
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="color-dot" style="background:@r.Color"></span>
+                                <div>
+                                    <a class="fw-bold text-dark" asp-area="" asp-controller="Rooms" asp-action="Details" asp-route-id="@r.Id">@r.Name</a>
+                                    <div class="small text-muted">@r.Location</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td><i class="bi @r.Type.Icon() me-1 text-primary"></i>@r.Type.DisplayName()</td>
+                        <td class="text-center">@r.Capacity</td>
+                        <td class="text-end fw-semibold">@r.PricePerHour.Money()</td>
+                        <td>
+                            <div class="amenity-icons">
+                                @foreach (var a in r.Amenities.OrderBy(a => a.Name))
+                                {
+                                    <span data-bs-toggle="tooltip" title="@a.Name"><i class="bi @a.Icon"></i></span>
+                                }
+                            </div>
+                        </td>
+                        <td class="text-center"><span class="badge rounded-pill text-bg-light">@upcoming.GetValueOrDefault(r.Id)</span></td>
+                        <td>
+                            <form asp-action="ToggleActive" asp-route-id="@r.Id" method="post">
+                                <div class="form-check form-switch m-0">
+                                    <input class="form-check-input" type="checkbox" role="switch" checked="@r.IsActive" onchange="this.form.submit()" aria-label="Aktywna" />
+                                </div>
+                            </form>
+                        </td>
+                        <td class="text-end text-nowrap">
+                            <a class="btn btn-soft btn-icon" asp-controller="Availability" asp-action="Index" asp-route-roomId="@r.Id" title="Terminy" data-bs-toggle="tooltip"><i class="bi bi-clock-history"></i></a>
+                            <a class="btn btn-soft btn-icon" asp-action="Edit" asp-route-id="@r.Id" title="Edytuj" data-bs-toggle="tooltip"><i class="bi bi-pencil"></i></a>
+                            <a class="btn btn-outline-danger btn-icon" asp-action="Delete" asp-route-id="@r.Id" title="Usuń" data-bs-toggle="tooltip"><i class="bi bi-trash"></i></a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

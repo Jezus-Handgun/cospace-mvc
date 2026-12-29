@@ -1,0 +1,49 @@
+@{
+    ViewData["Title"] = "Kalendarz rezerwacji";
+    var rooms = ViewBag.Rooms as List<Room> ?? new();
+}
+<div class="section-title">
+    <div><div class="eyebrow">Rezerwacje</div><h1 class="h2">Kalendarz</h1><div class="text-muted">Zatwierdzone rezerwacje mają kolor sali, oczekujące – pomarańczowy.</div></div>
+    <div class="d-flex gap-2 align-items-center flex-wrap">
+        <select class="form-select" id="calRoom" style="min-width:220px">
+            <option value="">Wszystkie sale</option>
+            @foreach (var r in rooms)
+            {
+                <option value="@r.Id">@r.Name</option>
+            }
+        </select>
+        <div class="form-check form-switch text-nowrap">
+            <input class="form-check-input" type="checkbox" id="calInactive" />
+            <label class="form-check-label" for="calInactive">pokaż odrzucone i anulowane</label>
+        </div>
+    </div>
+</div>
+<div class="card"><div class="card-body"><div id="adminCalendar" data-events="@Url.Action("All", "CalendarApi", new { area = "" })"></div></div></div>
+
+@section Scripts {
+    <script src="~/lib/fullcalendar/fullcalendar.min.js"></script>
+    <script src="~/lib/fullcalendar/pl.global.min.js"></script>
+    <script>
+        (function () {
+            const el = document.getElementById('adminCalendar');
+            const room = document.getElementById('calRoom');
+            const inactive = document.getElementById('calInactive');
+            const calendar = new FullCalendar.Calendar(el, {
+                locale: 'pl', firstDay: 1, height: 'auto', initialView: 'timeGridWeek', nowIndicator: true,
+                slotMinTime: '07:00:00', slotMaxTime: '21:00:00', allDaySlot: false,
+                headerToolbar: { left: 'prev,next today', center: 'title', right: 'dayGridMonth,timeGridWeek,timeGridDay,listWeek' },
+                events: {
+                    url: el.dataset.events,
+                    extraParams: () => ({ roomId: room.value, includeInactive: inactive.checked })
+                },
+                eventDidMount: info => {
+                    const p = info.event.extendedProps;
+                    info.el.title = `${p.room} – ${p.user}\nStatus: ${p.status}\nOsoby: ${p.attendees} · ${p.price}`;
+                }
+            });
+            calendar.render();
+            room.addEventListener('change', () => calendar.refetchEvents());
+            inactive.addEventListener('change', () => calendar.refetchEvents());
+        })();
+    </script>
+}

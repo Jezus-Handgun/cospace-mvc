@@ -1,0 +1,67 @@
+@{
+    ViewData["Title"] = "Kolejka zatwierdzeń";
+}
+<div class="section-title">
+    <div>
+        <div class="eyebrow">Widok SPA · fetch + API</div>
+        <h1 class="h2">Kolejka zatwierdzeń</h1>
+        <div class="text-muted"><span class="live-dot me-1"></span>Lista odświeża się automatycznie co 30 s. Decyzje zapisują się bez przeładowania strony.</div>
+    </div>
+    <button class="btn btn-soft" id="refreshBtn"><i class="bi bi-arrow-clockwise me-1"></i>Odśwież</button>
+</div>
+
+<div id="queueApp" data-api="@Url.Content("~/api/admin/reservations")" data-details="@Url.Action("Details", "Reservations", new { area = "Admin" })">
+    <ul class="nav nav-pills gap-2 mb-3" id="statusTabs">
+        <li class="nav-item"><button class="nav-link active" data-status="Pending">Oczekujące <span class="badge text-bg-light ms-1" data-count="Pending">…</span></button></li>
+        <li class="nav-item"><button class="nav-link" data-status="Approved">Zatwierdzone <span class="badge text-bg-light ms-1" data-count="Approved">…</span></button></li>
+        <li class="nav-item"><button class="nav-link" data-status="Rejected">Odrzucone</button></li>
+        <li class="nav-item"><button class="nav-link" data-status="Cancelled">Anulowane</button></li>
+    </ul>
+
+    <div class="row g-3 mb-3">
+        <div class="col-md-5">
+            <div class="input-group">
+                <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+                <input type="search" class="form-control" id="queueSearch" placeholder="Filtruj: sala, klient, cel…" />
+            </div>
+        </div>
+        <div class="col-md-4">
+            <select class="form-select" id="queueSort">
+                <option value="start">Najbliższy termin</option>
+                <option value="created">Najnowsze zgłoszenia</option>
+                <option value="price">Najwyższa kwota</option>
+            </select>
+        </div>
+        <div class="col-md-3 text-md-end small text-muted align-self-center" id="queueMeta"></div>
+    </div>
+
+    <div id="queueList" class="d-flex flex-column gap-3">
+        <div class="card empty-state"><span class="spinner-border text-primary mx-auto mb-2"></span>Ładowanie…</div>
+    </div>
+</div>
+
+<!-- Okno decyzji -->
+<div class="modal fade" id="decisionModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form class="modal-content" id="decisionForm">
+            <div class="modal-header">
+                <h5 class="modal-title" id="decisionTitle">Decyzja</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Zamknij"></button>
+            </div>
+            <div class="modal-body">
+                <p id="decisionText" class="mb-3"></p>
+                <label class="form-label" for="decisionComment">Komentarz dla klienta</label>
+                <textarea class="form-control" id="decisionComment" rows="3" maxlength="500"></textarea>
+                <div class="form-text"><span id="decisionCount">0</span>/500 · trafi do e-maila z powiadomieniem.</div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Wróć</button>
+                <button type="submit" class="btn" id="decisionSubmit">Potwierdź</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/admin-queue.js" asp-append-version="true"></script>
+}

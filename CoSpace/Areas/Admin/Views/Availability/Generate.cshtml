@@ -1,0 +1,101 @@
+@model AvailabilityGenerateViewModel
+@{
+    ViewData["Title"] = "Generuj terminy";
+    var dayNames = new (DayOfWeek Day, string Name)[]
+    {
+        (DayOfWeek.Monday, "Pn"), (DayOfWeek.Tuesday, "Wt"), (DayOfWeek.Wednesday, "Śr"), (DayOfWeek.Thursday, "Cz"),
+        (DayOfWeek.Friday, "Pt"), (DayOfWeek.Saturday, "Sb"), (DayOfWeek.Sunday, "Nd")
+    };
+}
+<div class="section-title">
+    <div><div class="eyebrow">Terminy</div><h1 class="h2">Generowanie terminów</h1><div class="text-muted">Utwórz godziny otwarcia dla wielu dni i sal naraz. Dni, które już mają termin, zostaną pominięte.</div></div>
+</div>
+<form asp-action="Generate" method="post" novalidate id="generateForm">
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="card">
+                <div class="card-body">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+                    <div class="row g-3">
+                        <div class="col-sm-6">
+                            <label asp-for="DateFrom" class="form-label"></label>
+                            <input asp-for="DateFrom" class="form-control" type="date" min="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                            <span asp-validation-for="DateFrom"></span>
+                        </div>
+                        <div class="col-sm-6">
+                            <label asp-for="DateTo" class="form-label"></label>
+                            <input asp-for="DateTo" class="form-control" type="date" min="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                            <span asp-validation-for="DateTo"></span>
+                        </div>
+                        <div class="col-sm-6">
+                            <label asp-for="From" class="form-label"></label>
+                            <input asp-for="From" class="form-control" type="time" step="1800" asp-format="{0:HH:mm}" />
+                            <span asp-validation-for="From"></span>
+                        </div>
+                        <div class="col-sm-6">
+                            <label asp-for="To" class="form-label"></label>
+                            <input asp-for="To" class="form-control" type="time" step="1800" asp-format="{0:HH:mm}" />
+                            <span asp-validation-for="To"></span>
+                        </div>
+                        <div class="col-12">
+                            <div class="form-label">Dni tygodnia</div>
+                            <div class="d-flex gap-2 flex-wrap">
+                                @foreach (var (day, name) in dayNames)
+                                {
+                                    <input type="checkbox" class="btn-check" name="Days" value="@day" id="d-@day" checked="@Model.Days.Contains(day)" autocomplete="off" />
+                                    <label class="btn btn-outline-primary" style="width:3.2rem" for="d-@day">@name</label>
+                                }
+                            </div>
+                            <span asp-validation-for="Days"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between"><span>Sale</span><button type="button" class="btn btn-link btn-sm p-0" id="toggleAll">zaznacz wszystkie</button></div>
+                <div class="card-body">
+                    <p class="small text-muted">Brak zaznaczenia = wszystkie aktywne sale.</p>
+                    @foreach (var r in Model.Rooms)
+                    {
+                        <div class="form-check mb-2">
+                            <input class="form-check-input room-check" type="checkbox" name="RoomIds" value="@r.Id" id="r-@r.Id" checked="@Model.RoomIds.Contains(r.Id)" />
+                            <label class="form-check-label" for="r-@r.Id"><span class="color-dot me-2" style="background:@r.Color"></span>@r.Name @if (!r.IsActive) { <span class="badge text-bg-light">nieaktywna</span> }</label>
+                        </div>
+                    }
+                </div>
+            </div>
+            <div class="alert alert-info small mt-3 mb-3" id="estimate">—</div>
+            <button class="btn btn-primary w-100 py-2" type="submit"><i class="bi bi-magic me-2"></i>Generuj terminy</button>
+        </div>
+    </div>
+</form>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            const form = document.getElementById('generateForm');
+            const est = document.getElementById('estimate');
+            function estimate() {
+                const from = new Date(form.DateFrom.value), to = new Date(form.DateTo.value);
+                const days = [...form.querySelectorAll('input[name="Days"]:checked')].map(i => i.value);
+                const map = { Sunday: 0, Monday: 1, Tuesday: 2, Wednesday: 3, Thursday: 4, Friday: 5, Saturday: 6 };
+                const set = new Set(days.map(d => map[d]));
+                let count = 0;
+                if (!isNaN(from) && !isNaN(to)) for (let d = new Date(from); d <= to; d.setDate(d.getDate() + 1)) if (set.has(d.getDay())) count++;
+                const checked = form.querySelectorAll('.room-check:checked').length;
+                const rooms = checked || @Model.Rooms.Count(r => r.IsActive);
+                est.innerHTML = `<i class="bi bi-calculator me-1"></i>Zostanie utworzonych do <strong>${count * rooms}</strong> terminów (${count} dni × ${rooms} sal).`;
+            }
+            form.addEventListener('change', estimate);
+            document.getElementById('toggleAll').addEventListener('click', () => {
+                const boxes = [...form.querySelectorAll('.room-check')];
+                const all = boxes.every(b => b.checked);
+                boxes.forEach(b => b.checked = !all);
+                estimate();
+            });
+            estimate();
+        })();
+    </script>
+}

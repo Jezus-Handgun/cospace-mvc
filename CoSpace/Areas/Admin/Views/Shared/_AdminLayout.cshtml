@@ -1,0 +1,36 @@
+@{
+    Layout = "/Views/Shared/_Layout.cshtml";
+    ViewData["FullWidth"] = true;
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString();
+    var action = ViewContext.RouteData.Values["action"]?.ToString();
+    string Active(string c, string? a = null) => controller == c && (a == null || action == a) ? "active" : "";
+}
+<div class="admin-shell">
+    <aside class="admin-sidebar">
+        <div class="label">Przegląd</div>
+        <a class="@Active("Dashboard")" asp-controller="Dashboard" asp-action="Index"><i class="bi bi-speedometer2"></i>Dashboard</a>
+
+        <div class="label">Rezerwacje</div>
+        <a class="@Active("Reservations", "Queue")" asp-controller="Reservations" asp-action="Queue">
+            <i class="bi bi-inbox"></i>Do zatwierdzenia @await Component.InvokeAsync("PendingCount")
+        </a>
+        <a class="@(controller == "Reservations" && action is "Index" or "Details" ? "active" : "")" asp-controller="Reservations" asp-action="Index"><i class="bi bi-list-check"></i>Wszystkie rezerwacje</a>
+        <a class="@Active("Reservations", "Calendar")" asp-controller="Reservations" asp-action="Calendar"><i class="bi bi-calendar3"></i>Kalendarz</a>
+
+        <div class="label">Oferta</div>
+        <a class="@Active("Rooms")" asp-controller="Rooms" asp-action="Index"><i class="bi bi-door-open"></i>Sale (usługi)</a>
+        <a class="@Active("Availability")" asp-controller="Availability" asp-action="Index"><i class="bi bi-clock-history"></i>Terminy dostępności</a>
+        <a class="@Active("Amenities")" asp-controller="Amenities" asp-action="Index"><i class="bi bi-stars"></i>Udogodnienia</a>
+
+        <div class="label">System</div>
+        <a class="@Active("Users")" asp-controller="Users" asp-action="Index"><i class="bi bi-people"></i>Użytkownicy</a>
+        <a class="@Active("Emails")" asp-controller="Emails" asp-action="Index"><i class="bi bi-envelope-paper"></i>Wysłane e-maile</a>
+        <a asp-area="" asp-controller="Home" asp-action="Index"><i class="bi bi-box-arrow-up-right"></i>Strona dla klientów</a>
+    </aside>
+    <div class="admin-main">
+        @RenderBody()
+    </div>
+</div>
+
+@section Head { @await RenderSectionAsync("Head", required: false) }
+@section Scripts { @await RenderSectionAsync("Scripts", required: false) }

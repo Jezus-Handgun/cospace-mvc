@@ -1,0 +1,96 @@
+@model RoomFormViewModel
+<form method="post" novalidate>
+    <div class="row g-4">
+        <div class="col-xl-8">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+            <div class="card mb-4">
+                <div class="card-header">Podstawowe informacje</div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-8">
+                            <label asp-for="Name" class="form-label"></label>
+                            <input asp-for="Name" class="form-control" data-preview="name" />
+                            <span asp-validation-for="Name"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="Type" class="form-label"></label>
+                            <select asp-for="Type" class="form-select" asp-items="Html.GetEnumSelectList<RoomType>()" data-preview="type"></select>
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="Description" class="form-label"></label>
+                            <textarea asp-for="Description" class="form-control" rows="4"></textarea>
+                            <span asp-validation-for="Description"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="Capacity" class="form-label"></label>
+                            <input asp-for="Capacity" class="form-control" type="number" min="1" max="500" data-preview="capacity" />
+                            <span asp-validation-for="Capacity"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="PricePerHour" class="form-label"></label>
+                            <div class="input-group">
+                                <input asp-for="PricePerHour" class="form-control" type="number" min="0" step="0.01" data-preview="price" />
+                                <span class="input-group-text">zł</span>
+                            </div>
+                            <span asp-validation-for="PricePerHour"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="Color" class="form-label"></label>
+                            <div class="d-flex gap-2">
+                                <input asp-for="Color" type="color" class="form-control color-input" data-preview="color" />
+                                <input class="form-control" value="@Model.Color" id="colorText" readonly tabindex="-1" />
+                            </div>
+                            <span asp-validation-for="Color"></span>
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="Location" class="form-label"></label>
+                            <input asp-for="Location" class="form-control" placeholder="np. Piętro 2, pokój 2.14" data-preview="location" />
+                            <span asp-validation-for="Location"></span>
+                        </div>
+                        <div class="col-12">
+                            <div class="form-check form-switch">
+                                <input asp-for="IsActive" class="form-check-input" role="switch" />
+                                <label asp-for="IsActive" class="form-check-label"></label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-header">Udogodnienia</div>
+                <div class="card-body">
+                    <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-2">
+                        @foreach (var a in Model.AllAmenities)
+                        {
+                            <div class="col">
+                                <input type="checkbox" class="btn-check" name="AmenityIds" value="@a.Id" id="am-@a.Id" checked="@Model.AmenityIds.Contains(a.Id)" autocomplete="off" />
+                                <label class="btn btn-outline-secondary w-100 text-start" for="am-@a.Id"><i class="bi @a.Icon me-2"></i>@a.Name</label>
+                            </div>
+                        }
+                    </div>
+                    <div class="form-text mt-2">Brakuje czegoś? <a asp-controller="Amenities" asp-action="Index">Dodaj udogodnienie</a>.</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-4">
+            <div class="sticky-panel">
+                <div class="small text-muted fw-semibold mb-2">Podgląd karty</div>
+                <div class="card room-card mb-3">
+                    <div class="room-cover" id="pvCover" style="--room-color:@Model.Color">
+                        <span class="badge rounded-pill" id="pvType">@Model.Type.DisplayName()</span>
+                    </div>
+                    <div class="card-body">
+                        <h3 id="pvName">@(string.IsNullOrEmpty(Model.Name) ? "Nazwa sali" : Model.Name)</h3>
+                        <div class="room-meta mb-2">
+                            <span><i class="bi bi-geo-alt me-1"></i><span id="pvLocation">@(string.IsNullOrEmpty(Model.Location) ? "lokalizacja" : Model.Location)</span></span>
+                            <span><i class="bi bi-people me-1"></i>do <span id="pvCapacity">@(Model.Capacity ?? 0)</span> os.</span>
+                        </div>
+                        <div class="price"><span id="pvPrice">@((Model.PricePerHour ?? 0).Money())</span> <small>/ godz.</small></div>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary w-100 py-2"><i class="bi bi-save me-2"></i>Zapisz salę</button>
+                <a asp-action="Index" class="btn btn-link w-100">Anuluj</a>
+            </div>
+        </div>
+    </div>
+</form>

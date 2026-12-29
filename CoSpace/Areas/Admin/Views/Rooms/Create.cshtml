@@ -1,0 +1,12 @@
+@model RoomFormViewModel
+@{
+    ViewData["Title"] = "Nowa sala";
+}
+<div class="section-title">
+    <div><div class="eyebrow">Sale</div><h1 class="h2">Nowa sala</h1></div>
+</div>
+<partial name="_RoomForm" model="Model" />
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/admin-room-form.js" asp-append-version="true"></script>
+}
